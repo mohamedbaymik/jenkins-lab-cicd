@@ -1,21 +1,12 @@
 pipeline {
     agent any
-    // ============================================================
-    // VARIABLES D'ENVIRONNEMENT (équivalent au bloc variables)
-    // ============================================================
     environment {
         PIP_CACHE_DIR = "${WORKSPACE}/.cache/pip"
     }
-    // ============================================================
-    // OPTIONS : conserve les builds, timeout
-    // ============================================================
     options {
         buildDiscarder(logRotator(numToKeepStr: '10'))
         timeout(time: 15, unit: 'MINUTES')
     }
-    // ============================================================
-    // STAGES : build -> test -> deploy
-    // ============================================================
     stages {
         stage('Build') {
             steps {
@@ -29,24 +20,17 @@ pipeline {
         }
         stage('Test') {
             steps {
-                // 1. Créer l'environnement virtuel
                 sh 'python3 -m venv .venv'
-                // 2. Installer les dépendances DANS le venv 
-                sh '.venv/bin/pip install -r requirements.txt --cache-dir 
-$PIP_CACHE_DIR'
-                // Execution des test avec pytest 
-    echo 'Exécution des tests avec pytest…'
-                sh '.venv/bin/pytest test_app.py -v --junitxml=report.xml -
-cov=app --cov-report=term'
+                sh '.venv/bin/pip install -r requirements.txt --cache-dir $PIP_CACHE_DIR'
+                sh '.venv/bin/pytest test_app.py -v --junitxml=report.xml --cov=app --cov-report=term'
             }
             post {
                 always {
-                junit 'report.xml'
-                archiveArtifacts artifacts: 'report.xml, .coverage', 
-fingerprint: true
-        }
+                    junit 'report.xml'
+                    archiveArtifacts artifacts: 'report.xml, .coverage', fingerprint: true
+                }
             }
-}
+        }
         stage('Deploy') {
             steps {
                 echo "Déploiement depuis la branche ${env.BRANCH_NAME}..."
@@ -54,9 +38,6 @@ fingerprint: true
             }
         }
     }
-    // ============================================================
-    // POST : actions finales
-    // ============================================================
     post {
         success {
             echo 'Pipeline terminée avec succès !'
