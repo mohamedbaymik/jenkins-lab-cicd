@@ -43,8 +43,14 @@ pipeline {
             }
         }
         stage('Deploy') {
+	    //when {
+                //branch 'main'
+            //}
 	    when {
-                branch 'main'
+               anyOf {
+                   branch 'main'
+                   changeRequest()
+               }
             }
             steps {
 		// Équivalent de when: manual
